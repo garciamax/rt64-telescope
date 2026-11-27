@@ -137,6 +137,8 @@ function setCam(m: CamMode) {
   hud.markCam(m);
   const follow = m === 'apex' || m === 'rim' || m === 'boresight';
   controls.enabled = !follow;
+  // follow cams tilt camera.up with the dish; orbit/ground must pivot around world-up again
+  if (!follow) camera.up.set(0, 1, 0);
   fitView();
   if (m === 'orbit') {
     camera.position.set(118, 54, 134);
@@ -188,8 +190,6 @@ function updateFollowCam() {
     camera.position.copy(_p.set(0, tel.apex.position.y + 2, 0).applyMatrix4(E));
     camera.up.copy(_up.set(0, 0, -1).transformDirection(E));
     camera.lookAt(_t.set(0, tel.apex.position.y + 100, 0).applyMatrix4(E));
-  } else {
-    camera.up.set(0, 1, 0);
   }
 }
 
