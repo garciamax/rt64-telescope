@@ -1,6 +1,8 @@
 import type { Target } from '../sim/targets';
 
 export type CamMode = 'orbit' | 'ground' | 'apex' | 'rim' | 'boresight';
+export type SkyMode = 'auto' | 'day' | 'night';
+const SKY_LABEL: Record<SkyMode, string> = { auto: '◐ Auto', day: '☀ Day', night: '☾ Night' };
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') => {
   const e = document.createElement(tag);
@@ -47,6 +49,7 @@ export interface HudCallbacks {
   setCmdEl(v: number): void;
   jog(axis: 'az' | 'el', dir: number, on: boolean): void;
   setTimeOffset(hours: number): void;
+  setSky(m: SkyMode): void;
 }
 
 export class Hud {
@@ -70,6 +73,8 @@ export class Hud {
   private camBtns = new Map<CamMode, HTMLElement>();
   private speedBtns = new Map<number, HTMLElement>();
   private selName = h('span', 'psel');
+  private skyBtn = h('button', 'btn sm skybtn', SKY_LABEL.auto);
+  private sky: SkyMode = 'auto';
   private bot = h('div', 'panel bottom');
   /** Called whenever the HUD's footprint changes (panel collapsed, resized, hidden). */
   onLayout = () => {};
@@ -99,7 +104,11 @@ export class Hud {
     const hide = h('button', 'btn sm hidebtn', 'Hide UI');
     hide.title = 'Hide panels (H)';
     hide.onclick = () => this.toggleUi();
-    thead.append(title, hide);
+    this.skyBtn.title = 'Lighting: follow the clock, or force day / night (N)';
+    this.skyBtn.onclick = () => this.cycleSky();
+    const tbtns = h('div', 'tbtns');
+    tbtns.append(this.skyBtn, hide);
+    thead.append(title, tbtns);
     top.appendChild(thead);
     top.appendChild(h('div', 'sub', 'Goldstone Deep Space Communications Complex · 35.426° N 116.889° W'));
     top.appendChild(this.clock);
@@ -242,7 +251,7 @@ export class Hud {
     chk('Real X-band beam (0.032°)', (v) => this.cb.setBeam(v));
     chk('Show beam', (v) => this.cb.setShowBeam(v));
     cams.appendChild(opts);
-    const help = h('div', 'help', 'WASD / arrows jog · Shift fine · Space track · double-click sky to point · drag to orbit · H hide UI');
+    const help = h('div', 'help', 'WASD / arrows jog · Shift fine · Space track · double-click sky to point · drag to orbit · N day/night · H hide UI');
     cams.appendChild(help);
     lcol.appendChild(cams);
     this.markSpeed(1);
@@ -259,6 +268,14 @@ export class Hud {
   /** Phone-sized viewport (portrait or landscape). */
   static compact() {
     return window.innerWidth <= 700 || window.innerHeight <= 500;
+  }
+
+  cycleSky() {
+    const order: SkyMode[] = ['auto', 'day', 'night'];
+    this.sky = order[(order.indexOf(this.sky) + 1) % order.length];
+    this.skyBtn.textContent = SKY_LABEL[this.sky];
+    this.skyBtn.classList.toggle('on', this.sky !== 'auto');
+    this.cb.setSky(this.sky);
   }
 
   toggleUi() {

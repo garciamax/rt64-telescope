@@ -22,7 +22,9 @@ canvas { display: block; touch-action: none; }
 .top { max-width: 420px; }
 .thead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .title { font-size: 17px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
-.hidebtn { flex: none; }
+.tbtns { display: flex; gap: 4px; flex: none; }
+.hidebtn, .skybtn { flex: none; }
+.skybtn { min-width: 64px; }
 .top.collapsed .sub, .top.collapsed .row { display: none; }
 .hud.min .panel:not(.top), .hud.min .top > :not(.thead) { display: none; }
 .title span { font-size: 12px; font-weight: 400; color: var(--acc); margin-left: 6px; }

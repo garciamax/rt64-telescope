@@ -7,7 +7,7 @@ import { Telescope } from './model/Telescope';
 import { equatorialToWorld, horizontal, julian, lst, moon, sun } from './sim/astro';
 import { Drive } from './sim/Drive';
 import { TARGETS, type Target } from './sim/targets';
-import { type CamMode, Hud } from './ui/Hud';
+import { type CamMode, Hud, type SkyMode } from './ui/Hud';
 import { Environment } from './world/Environment';
 
 const app = document.getElementById('app')!;
@@ -62,6 +62,7 @@ const state = {
   sel: undefined as Target | undefined,
   tracking: false,
   cam: 'orbit' as CamMode,
+  sky: 'auto' as SkyMode,
   hpbw: 0.8, // game beam (deg)
   data: 0,
   jog: { az: 0, el: 0 },
@@ -119,6 +120,10 @@ const hud = new Hud(app, TARGETS, {
   jog(axis, dir, on) {
     if (on) setTrack(false);
     state.jog[axis] = on ? dir : state.jog[axis] === dir ? 0 : state.jog[axis];
+  },
+  setSky(m) {
+    state.sky = m;
+    hud.flash(m === 'auto' ? 'Lighting follows the simulation clock' : m === 'day' ? 'Forced daylight' : 'Forced night');
   },
   setTimeOffset(hrs) {
     if (hrs === 0) state.simMs = Date.now();
@@ -207,6 +212,7 @@ window.addEventListener('keydown', (e) => {
   if (cm[k]) setCam(cm[k]);
   if (k === 'b') tel.beam.visible = !tel.beam.visible;
   if (k === 'h') hud.toggleUi();
+  if (k === 'n') hud.cycleSky();
 });
 window.addEventListener('keyup', (e) => {
   keys.delete(e.key.toLowerCase());
@@ -287,7 +293,10 @@ function frame() {
     m.element.classList.toggle('sel', t === state.sel);
   }
   const s = horizontal(sun(jd), L);
-  dirFromAzEl(s.az, s.el, sunDir);
+  // day/night override only moves the light; targets and the clock keep real time
+  if (state.sky === 'day') dirFromAzEl(s.el > 20 ? s.az : 160, Math.max(s.el, 48), sunDir);
+  else if (state.sky === 'night') dirFromAzEl(s.el < -18 ? s.az : (s.az + 180) % 360, Math.min(s.el, -30), sunDir);
+  else dirFromAzEl(s.az, s.el, sunDir);
   const mo = horizontal(moon(jd), L);
   dirFromAzEl(mo.az, mo.el - 0.95 * Math.cos(mo.el * DEG), moonDir);
   env.update(sunDir, moonDir, equatorialToWorld(L), renderer.getPixelRatio());
