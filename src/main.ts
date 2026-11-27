@@ -132,8 +132,7 @@ function setCam(m: CamMode) {
   hud.markCam(m);
   const follow = m === 'apex' || m === 'rim' || m === 'boresight';
   controls.enabled = !follow;
-  camera.fov = m === 'boresight' ? 6 : m === 'rim' || m === 'apex' ? 70 : 45;
-  camera.updateProjectionMatrix();
+  fitView();
   if (m === 'orbit') {
     camera.position.set(105, 48, 120);
     controls.target.set(0, 30, 0);
@@ -142,7 +141,29 @@ function setCam(m: CamMode) {
     controls.target.set(0, 30, 0);
   }
 }
+hud.onLayout = fitView;
 setCam('orbit');
+
+/**
+ * Narrow (portrait) screens: widen the vertical FOV so the dish still fits side to side, and
+ * on phones shift the projection so the scene is centred in the gap between the HUD panels.
+ */
+function fitView() {
+  const m = state.cam;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const aspect = W / H;
+  const free = m === 'orbit' || m === 'ground';
+  if (m === 'boresight') camera.fov = 6;
+  else if (m === 'rim' || m === 'apex') camera.fov = Math.min(90, Math.max(70, (2 * Math.atan(Math.tan(35 * DEG) / aspect)) / DEG));
+  else camera.fov = Math.min(80, Math.max(45, (2 * Math.atan((Math.tan(22.5 * DEG) * 0.8) / aspect)) / DEG));
+  camera.aspect = aspect;
+  const band = hud.freeBand();
+  const shift = free ? (band.top + band.bottom) / 2 - H / 2 : 0;
+  if (Math.abs(shift) > 1) camera.setViewOffset(W, H, 0, -shift, W, H);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
 
 const _p = new THREE.Vector3();
 const _t = new THREE.Vector3();
@@ -185,6 +206,7 @@ window.addEventListener('keydown', (e) => {
   const cm: Record<string, CamMode> = { '1': 'orbit', '2': 'ground', '3': 'rim', '4': 'apex', '5': 'boresight' };
   if (cm[k]) setCam(cm[k]);
   if (k === 'b') tel.beam.visible = !tel.beam.visible;
+  if (k === 'h') hud.toggleUi();
 });
 window.addEventListener('keyup', (e) => {
   keys.delete(e.key.toLowerCase());
@@ -207,8 +229,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  fitView();
   renderer.setSize(window.innerWidth, window.innerHeight);
   labels.setSize(window.innerWidth, window.innerHeight);
 });

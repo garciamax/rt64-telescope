@@ -69,6 +69,10 @@ export class Hud {
   private toastTimer = 0;
   private camBtns = new Map<CamMode, HTMLElement>();
   private speedBtns = new Map<number, HTMLElement>();
+  private selName = h('span', 'psel');
+  private bot = h('div', 'panel bottom');
+  /** Called whenever the HUD's footprint changes (panel collapsed, resized, hidden). */
+  onLayout = () => {};
 
   constructor(parent: HTMLElement, targets: Target[], private cb: HudCallbacks) {
     parent.appendChild(this.root);
@@ -76,10 +80,30 @@ export class Hud {
     this.reticle.innerHTML = '<div class="ring"></div><div class="cross h"></div><div class="cross v"></div><div class="rlabel">BORESIGHT · HPBW ring</div>';
     parent.appendChild(this.toast);
 
+    const compact = Hud.compact();
+    // top stack: left column (title, cameras) + targets; flows into one column on phones
+    const stack = h('div', 'stack');
+    const lcol = h('div', 'lcol');
+    stack.appendChild(lcol);
+    this.root.appendChild(stack);
+
     // ---- top-left: title + clock + time controls ----
     const top = h('div', 'panel top');
-    top.innerHTML = `<div class="title">RT-64 <span>DSS-14 · “Mars” 70 m</span></div><div class="sub">Goldstone Deep Space Communications Complex · 35.426° N 116.889° W</div>`;
+    const thead = h('div', 'thead');
+    const title = h('div', 'title', 'RT-64 <span>DSS-14 · “Mars” 70 m</span>');
+    title.title = 'Show / hide time controls';
+    title.onclick = () => {
+      top.classList.toggle('collapsed');
+      this.onLayout();
+    };
+    const hide = h('button', 'btn sm hidebtn', 'Hide UI');
+    hide.title = 'Hide panels (H)';
+    hide.onclick = () => this.toggleUi();
+    thead.append(title, hide);
+    top.appendChild(thead);
+    top.appendChild(h('div', 'sub', 'Goldstone Deep Space Communications Complex · 35.426° N 116.889° W'));
     top.appendChild(this.clock);
+    if (compact) top.classList.add('collapsed');
     const speeds = h('div', 'row');
     for (const [label, x] of [
       ['❚❚', 0],
@@ -111,12 +135,16 @@ export class Hud {
       tRow.appendChild(b);
     }
     top.appendChild(tRow);
-    this.root.appendChild(top);
+    lcol.appendChild(top);
 
     // ---- right: targets ----
     const right = h('div', 'panel right');
-    const rh = h('div', 'phead', 'Targets <span>click to select · Space to track</span>');
-    rh.onclick = () => right.classList.toggle('collapsed');
+    const rh = h('div', 'phead', 'Targets <span class="hint">click to select · Space to track</span>');
+    rh.appendChild(this.selName);
+    rh.onclick = () => {
+      right.classList.toggle('collapsed');
+      this.onLayout();
+    };
     right.appendChild(rh);
     right.appendChild(this.list);
     for (const t of targets) {
@@ -134,11 +162,11 @@ export class Hud {
     stow.onclick = () => this.cb.stow();
     acts.append(this.trackBtn, stow);
     right.appendChild(acts);
-    if (window.innerWidth < 700) right.classList.add('collapsed');
-    this.root.appendChild(right);
+    if (compact || window.innerWidth < window.innerHeight) right.classList.add('collapsed');
+    stack.appendChild(right);
 
     // ---- bottom: drive console ----
-    const bot = h('div', 'panel bottom');
+    const bot = this.bot;
     bot.appendChild(this.read);
     const sliders = h('div', 'sliders');
     const mk = (label: string, s: HTMLInputElement, min: number, max: number, on: (v: number) => void) => {
@@ -194,7 +222,7 @@ export class Hud {
       ['apex', '4 Apex'],
       ['boresight', '5 Boresight'],
     ] as [CamMode, string][]) {
-      const b = h('button', 'btn sm', label);
+      const b = h('button', 'btn sm', label.replace(/^(\d) /, '<span class="kn">$1 </span>'));
       b.onclick = () => this.cb.setCam(m);
       this.camBtns.set(m, b);
       camRow.appendChild(b);
@@ -214,10 +242,39 @@ export class Hud {
     chk('Real X-band beam (0.032°)', (v) => this.cb.setBeam(v));
     chk('Show beam', (v) => this.cb.setShowBeam(v));
     cams.appendChild(opts);
-    const help = h('div', 'help', 'WASD / arrows jog · Shift fine · Space track · double-click sky to point · drag to orbit');
+    const help = h('div', 'help', 'WASD / arrows jog · Shift fine · Space track · double-click sky to point · drag to orbit · H hide UI');
     cams.appendChild(help);
-    this.root.appendChild(cams);
+    lcol.appendChild(cams);
     this.markSpeed(1);
+
+    // keep the top stack clear of the drive console, and let the scene re-frame itself
+    const ro = new ResizeObserver(() => {
+      this.root.style.setProperty('--console-h', `${bot.offsetHeight}px`);
+      this.onLayout();
+    });
+    ro.observe(bot);
+    ro.observe(stack);
+  }
+
+  /** Phone-sized viewport (portrait or landscape). */
+  static compact() {
+    return window.innerWidth <= 700 || window.innerHeight <= 500;
+  }
+
+  toggleUi() {
+    const min = this.root.classList.toggle('min');
+    (this.root.querySelector('.hidebtn') as HTMLElement).textContent = min ? 'Show UI' : 'Hide UI';
+    this.onLayout();
+  }
+
+  /** Vertical band of the viewport not covered by HUD panels that span the screen width. */
+  freeBand() {
+    const H = window.innerHeight;
+    if (this.root.classList.contains('min') || !(window.innerWidth <= 700)) return { top: 0, bottom: H };
+    // portrait: title + cameras stack at the top, targets sit just above the drive console
+    const top = (this.root.querySelector('.lcol') as HTMLElement).getBoundingClientRect().bottom;
+    const right = (this.root.querySelector('.right') as HTMLElement).getBoundingClientRect().top;
+    return { top, bottom: Math.min(right, this.bot.getBoundingClientRect().top) };
   }
 
   markSpeed(x: number) {
@@ -275,6 +332,8 @@ export class Hud {
       this.info.innerHTML = `<div class="iname">${t.name}</div><div class="idesc">${t.info}</div>${rate}${owlt}`;
     } else this.info.innerHTML = '<div class="idesc">Select a spacecraft or radio source, then TRACK it — or point the dish yourself.</div>';
     this.trackBtn.classList.toggle('on', s.tracking);
+    const sn = s.sel ? s.sel.name : '';
+    if (this.selName.textContent !== sn) this.selName.textContent = sn;
 
     const row = (k: string, a: string, c: string, r: string) => `<div class="rr"><span>${k}</span><b>${a}</b><i>${c}</i><em>${r}</em></div>`;
     this.read.innerHTML =
