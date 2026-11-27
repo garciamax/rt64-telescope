@@ -163,7 +163,8 @@ export function createMaterials() {
   const steelNoise = noiseTexture(128, 235, 18);
   return {
     whiteSteel: new THREE.MeshStandardMaterial({ color: 0xd9d8d2, roughness: 0.6, metalness: 0.15, map: steelNoise }),
-    ribSteel: new THREE.MeshStandardMaterial({ color: 0xcfcfc8, roughness: 0.65, metalness: 0.15 }),
+    ribSteel: new THREE.MeshStandardMaterial({ color: 0xb4aea4, roughness: 0.75, metalness: 0.15, map: noiseTexture(128, 230, 40, [1, 0.96, 0.9]) }),
+    rust: new THREE.MeshStandardMaterial({ color: 0xa79a8b, roughness: 0.85, metalness: 0.1, map: noiseTexture(256, 220, 60, [1, 0.93, 0.85]), side: THREE.DoubleSide }),
     panel: new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AXIS_H, DECK_Y, DEG, GEAR_RR, GEAR_X, PED_TOP, PINION_ANGLE, PINION_R } from './dims';
+import { AXIS_H, BRG_X, DECK_Y, DEG, GEAR_RR, GEAR_X, PED_TOP, PINION_ANGLE, PINION_R, TOWER_X } from './dims';
 import type { Mats } from './materials';
 import { Members, v3 } from './members';
 import { pinionGeometry } from './Reflector';
@@ -102,8 +102,12 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
   const ZF = 8;
   const ZB = -11;
   // ---- base: two side box girders + cross girders ----
-  for (const s of [-1, 1]) box(1.5, DECK_Y - Y0, ZF - ZB + 1.5, s * 9.5, (Y0 + DECK_Y) / 2, (ZF + ZB) / 2);
-  for (const z of [ZB, -3, ZF]) box(19, DECK_Y - Y0 - 0.2, 1.3, 0, (Y0 + DECK_Y) / 2, z);
+  // inner girders ride the pads; outer girders carry the towers clear of the reflector drum
+  for (const s of [-1, 1]) {
+    box(1.5, DECK_Y - Y0, ZF - ZB + 1.5, s * 9.5, (Y0 + DECK_Y) / 2, (ZF + ZB) / 2);
+    box(1.6, DECK_Y - Y0 + 0.6, ZF - ZB + 1.5, s * TOWER_X, (Y0 - 0.6 + DECK_Y) / 2, (ZF + ZB) / 2);
+  }
+  for (const z of [ZB, -3, ZF]) box(2 * TOWER_X + 1.5, DECK_Y - Y0 - 0.2, 1.3, 0, (Y0 + DECK_Y) / 2, z);
   for (const [z0, z1] of [
     [ZB, -3],
     [-3, ZF],
@@ -111,7 +115,7 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
     light.beam(v3(-9, Y0 + 0.8, z0), v3(9, Y0 + 0.8, z1), 0.6);
     light.beam(v3(9, Y0 + 0.8, z0), v3(-9, Y0 + 0.8, z1), 0.6);
   }
-  const deck = box(20.5, 0.15, ZF - ZB + 2.2, 0, DECK_Y + 0.07, (ZF + ZB) / 2, M.grating);
+  const deck = box(2 * TOWER_X + 1.6, 0.15, ZF - ZB + 2.2, 0, DECK_Y + 0.07, (ZF + ZB) / 2, M.grating);
   deck.castShadow = false;
 
   // ---- hydrostatic pads (4) ----
@@ -161,11 +165,11 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
   const yT = AXIS_H - 1.5;
   const front = (s: number, y: number) => {
     const t = (y - DECK_Y) / (yT - DECK_Y);
-    return v3(s * (9.5 + t * 1.0), y, ZF - 0.5 + t * (1.4 - (ZF - 0.5)));
+    return v3(s * (TOWER_X + t * 0.4), y, ZF - 0.5 + t * (1.4 - (ZF - 0.5)));
   };
   const back = (s: number, y: number) => {
     const t = (y - DECK_Y) / (yT - DECK_Y);
-    return v3(s * (9.5 + t * 1.0), y, ZB + 0.5 + t * (-1.4 - (ZB + 0.5)));
+    return v3(s * (TOWER_X + t * 0.4), y, ZB + 0.5 + t * (-1.4 - (ZB + 0.5)));
   };
   const levels = [DECK_Y, 18.6, 24, 29.5, 33.5, yT];
   for (const s of [-1, 1]) {
@@ -181,29 +185,29 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
       light.tube(midB, back(s, y), 0.32);
     }
     // elevation bearing pillow block + housing
-    box(2.4, 1.6, 4.0, s * 10.9, yT + 0.4, 0);
+    box(2.4, 1.6, 4.0, s * BRG_X, yT + 0.4, 0);
     const brg = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 1.7, 40), M.whiteSteel);
     brg.rotation.z = Math.PI / 2;
-    brg.position.set(s * 10.9, AXIS_H, 0);
+    brg.position.set(s * BRG_X, AXIS_H, 0);
     brg.castShadow = true;
     g.add(brg);
     const cover = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.4, 32), M.machinery);
     cover.rotation.z = Math.PI / 2;
-    cover.position.set(s * 11.95, AXIS_H, 0);
+    cover.position.set(s * (BRG_X + 1.05), AXIS_H, 0);
     g.add(cover);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 6), M.darkSteel);
       bolt.rotation.z = Math.PI / 2;
-      bolt.position.set(s * 11.85, AXIS_H + 1.7 * Math.cos(a), 1.7 * Math.sin(a));
+      bolt.position.set(s * (BRG_X + 0.95), AXIS_H + 1.7 * Math.cos(a), 1.7 * Math.sin(a));
       g.add(bolt);
     }
     // bearing platform
-    const px = s * 12.6;
+    const px = s * (BRG_X + 1.7);
     box(3.6, 0.15, 6.5, px, yT - 0.9, 0, M.grating).castShadow = false;
-    rails.railing([v3(s * 10.9, yT - 0.82, 3.25), v3(s * 14.4, yT - 0.82, 3.25), v3(s * 14.4, yT - 0.82, -3.25), v3(s * 10.9, yT - 0.82, -3.25)]);
-    light.beam(v3(s * 14.3, yT - 1.0, 3.1), front(s, 29.5), 0.25);
-    light.beam(v3(s * 14.3, yT - 1.0, -3.1), back(s, 29.5), 0.25);
+    rails.railing([v3(s * BRG_X, yT - 0.82, 3.25), v3(s * (BRG_X + 3.5), yT - 0.82, 3.25), v3(s * (BRG_X + 3.5), yT - 0.82, -3.25), v3(s * BRG_X, yT - 0.82, -3.25)]);
+    light.beam(v3(s * (BRG_X + 3.4), yT - 1.0, 3.1), front(s, 29.5), 0.25);
+    light.beam(v3(s * (BRG_X + 3.4), yT - 1.0, -3.1), back(s, 29.5), 0.25);
 
     // elevation pinion + gearbox + motors (meshing with the dish's bull gear sector)
     const pr = GEAR_RR + PINION_R + 0.05;
@@ -254,11 +258,11 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
   box(2.4, 1.8, 1.4, 5, DECK_Y + 0.9, 4.8, M.machinery);
 
   // deck railings
-  rails.railing([v3(-10.2, DECK_Y + 0.15, ZF + 1), v3(10.2, DECK_Y + 0.15, ZF + 1)]);
-  rails.railing([v3(-10.2, DECK_Y + 0.15, ZB - 1), v3(10.2, DECK_Y + 0.15, ZB - 1)]);
+  rails.railing([v3(-TOWER_X - 0.6, DECK_Y + 0.15, ZF + 1), v3(TOWER_X + 0.6, DECK_Y + 0.15, ZF + 1)]);
+  rails.railing([v3(-TOWER_X - 0.6, DECK_Y + 0.15, ZB - 1), v3(TOWER_X + 0.6, DECK_Y + 0.15, ZB - 1)]);
 
   // ---- elevator shaft (right side) ----
-  const ex = 12.6;
+  const ex = BRG_X + 2.0;
   const ez = -8.4;
   light.tower(v3(ex, DECK_Y, ez), v3(ex, yT - 0.9, ez), 2.4, 0.22, 0.09, 2.3);
   box(2.4, 0.15, 2.6, ex, DECK_Y + 0.07, ez, M.grating);
@@ -272,8 +276,8 @@ export function buildAlidade(g: THREE.Group, M: Mats) {
   rails.railing([v3(ex + 1.1, yT - 0.82, ez + 1.2), v3(ex + 1.1, yT - 0.82, -3.25)]);
 
   // ---- switchback stair tower (left side) ----
-  const sx0 = -12.1;
-  const sx1 = -13.3;
+  const sx0 = -(BRG_X + 1.2);
+  const sx1 = -(BRG_X + 2.4);
   const zA = -9.8;
   const zB = -4.2;
   const rise = 3.04;

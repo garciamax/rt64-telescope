@@ -27,9 +27,9 @@ app.appendChild(labels.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 45000);
-camera.position.set(105, 48, 120);
+camera.position.set(118, 54, 134);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 30, 0);
+controls.target.set(0, 34, 0);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.minDistance = 4;
@@ -134,11 +134,11 @@ function setCam(m: CamMode) {
   controls.enabled = !follow;
   fitView();
   if (m === 'orbit') {
-    camera.position.set(105, 48, 120);
-    controls.target.set(0, 30, 0);
+    camera.position.set(118, 54, 134);
+    controls.target.set(0, 34, 0);
   } else if (m === 'ground') {
     camera.position.set(62, 1.7, -48);
-    controls.target.set(0, 30, 0);
+    controls.target.set(0, 34, 0);
   }
 }
 hud.onLayout = fitView;

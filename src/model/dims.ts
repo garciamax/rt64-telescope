@@ -11,6 +11,15 @@ export const V0 = 9; // reflector vertex offset from elevation axis, along bores
 export const AXIS_H = 38; // elevation axis height above ground
 export const R_HUB = 4.5;
 
+// Reflector backup structure (proportions taken from a reference photo of the dish):
+// an open lattice cone at ~45° from the rim down to a large ring drum that carries the
+// elevation trunnions. The alidade towers stand outside the drum so it can swing freely.
+export const DRUM_R = 14;
+export const DRUM_H = 4.4;
+export const TOWER_X = 15.2; // alidade tower centreline at deck level
+export const BRG_X = 16.0; // elevation bearing centre
+export const TRUNNION_X = 14.9;
+
 export const PED_TOP = 12; // concrete pedestal height
 export const DECK_Y = 14.6; // alidade deck level
 
